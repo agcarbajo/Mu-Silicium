@@ -15,6 +15,7 @@
 #include <Library/MemoryMapHelperLib.h>
 #include <Library/TimerLib.h>
 #include <Library/HobLib.h>
+#include <Library/ArmSmmuDetachLib.h>
 
 #include "Sec.h"
 
@@ -117,6 +118,8 @@ SecMain (VOID)
   if (EFI_ERROR (Status)) {
     return;
   }
+
+  ArmSmmuPublishDetachDiagnostic ();
 
   // Build CPU HOB
   BuildCpuHob (ArmGetPhysicalAddressBits (), PcdGet8 (PcdPrePiCpuIoSize));

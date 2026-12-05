@@ -149,6 +149,21 @@ MemoryPeim (
     return Status;
   }
 
+  // Publish the execute-in-place SEC copy of the live translation entry helper.
+  // It lives in the UEFI FD, outside the DXE Heap, so DXE splits of DXE Heap block
+  // mappings that cover CpuDxe use break-before-make instead of disabling the MMU.
+  {
+    VOID (EFIAPI *ReplaceLiveEntryFunc)(UINT64 *, UINT64, UINT64, BOOLEAN) = ArmReplaceLiveTranslationEntry;
+    UINTN FuncAddress = (UINTN)ReplaceLiveEntryFunc;
+
+    if (FuncAddress >= FixedPcdGet64 (PcdFdBaseAddress) && FuncAddress < FixedPcdGet64 (PcdFdBaseAddress) + FixedPcdGet32 (PcdFdSize) &&
+        (FuncAddress < UefiMemoryBase || FuncAddress >= UefiMemoryBase + UefiMemorySize)) {
+      BuildGuidDataHob (&gArmMmuReplaceLiveTranslationEntryFuncGuid, &ReplaceLiveEntryFunc, sizeof (ReplaceLiveEntryFunc));
+    } else {
+      DEBUG ((EFI_D_WARN, "Live translation helper 0x%llx not in FD; HOB skipped\n", (UINT64)FuncAddress));
+    }
+  }
+
   // Build Memory Type Info HOB
   if (FeaturePcdGet (PcdPrePiProduceMemoryTypeInformationHob)) {
     BuildMemoryTypeInformationHob ();

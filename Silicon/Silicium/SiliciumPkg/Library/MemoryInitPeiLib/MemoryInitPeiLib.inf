@@ -38,5 +38,12 @@
   gArmTokenSpaceGuid.PcdSystemMemoryBase
   gArmTokenSpaceGuid.PcdSystemMemorySize
 
+[FixedPcd]
+  gArmTokenSpaceGuid.PcdFdBaseAddress
+  gArmTokenSpaceGuid.PcdFdSize
+
+[Guids]
+  gArmMmuReplaceLiveTranslationEntryFuncGuid
+
 [Depex]
   TRUE
