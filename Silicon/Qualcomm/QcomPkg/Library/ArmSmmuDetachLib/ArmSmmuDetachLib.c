@@ -13,6 +13,7 @@
 #include <Library/MemoryMapHelperLib.h>
 #include <Library/BaseMemoryLib.h>
 #include <Library/TimerLib.h>
+#include <Library/HobLib.h>
 
 #include "SmmuV2.h"
 
@@ -20,6 +21,8 @@
 // Global Variables
 //
 STATIC ARM_SMMU_V2_DEVICE SmmuDevice;
+STATIC Q2Q_SMMU_DETACH_DIAGNOSTIC DetachDiagnostic;
+STATIC Q2Q_SMMU_BANK_DIAGNOSTIC BankDiagnostic;
 
 VOID
 ArmSmmuDisableContextBank (IN UINT32 ContextBankIndex)
@@ -35,6 +38,12 @@ ArmSmmuDisableContextBank (IN UINT32 ContextBankIndex)
 
   // Get Fault Status
   FaultStatus = ArmSmmuCbRead (&SmmuDevice, ContextBankIndex, ARM_SMMU_CB_FSR);
+  if (ContextBankIndex < ARRAY_SIZE (BankDiagnostic.Rows)) {
+    BankDiagnostic.Rows[ContextBankIndex].Fsr = FaultStatus;
+    BankDiagnostic.Rows[ContextBankIndex].Flags |= BIT0;
+  } else {
+    BankDiagnostic.Flags |= BIT0;
+  }
 
   // Clear Fault Status
   if (FaultStatus) {
@@ -54,6 +63,15 @@ ArmSmmuFreeContextBank (IN UINT32 ContextBankIndex)
 
   // Get GR1_CBAR
   Cbar = ArmSmmuGr1Read (&SmmuDevice, ARM_SMMU_GR1_CBAR (ContextBankIndex));
+  if (ContextBankIndex < ARRAY_SIZE (BankDiagnostic.Rows)) {
+    if ((BankDiagnostic.Rows[ContextBankIndex].Flags & BIT1) == 0) {
+      BankDiagnostic.Count++;
+    }
+    BankDiagnostic.Rows[ContextBankIndex].Cbar = Cbar;
+    BankDiagnostic.Rows[ContextBankIndex].Flags |= BIT1;
+  } else {
+    BankDiagnostic.Flags |= BIT0;
+  }
 
   // Set CBAR_TYPE
   CbarType  = (Cbar >> CBAR_TYPE_SHIFT);
@@ -110,6 +128,8 @@ ArmSmmuDetachAll (
 
   // Get the Number of SMRGs
   UINT32 NumSmrg = (Id0 >> 0) & 0xFF;
+  DetachDiagnostic.Idr0 = Id0;
+  DetachDiagnostic.NumSmr = NumSmrg;
 
   // Go thru each SMRG
   for (UINT32 i = 0; i < NumSmrg; i++) {
@@ -142,7 +162,23 @@ ArmSmmuDetachAll (
     MaskedSmrId = SmrId & ~SmrMask;
 
     // Verify Stream
-    if (ArmSmmuSkipStream (SmrMask, MaskedSmrId, SkipStreams, SkipStreamCount)) {
+    BOOLEAN Keep = ArmSmmuSkipStream (SmrMask, MaskedSmrId, SkipStreams, SkipStreamCount);
+    DetachDiagnostic.ValidCount++;
+    if (Keep) {
+      DetachDiagnostic.KeptCount++;
+    } else {
+      DetachDiagnostic.DroppedCount++;
+    }
+    if (DetachDiagnostic.Count < ARRAY_SIZE (DetachDiagnostic.Rows)) {
+      UINT32 Row = DetachDiagnostic.Count++;
+      DetachDiagnostic.Rows[Row].Index = i;
+      DetachDiagnostic.Rows[Row].Smr = Smr;
+      DetachDiagnostic.Rows[Row].S2cr = S2cr;
+      DetachDiagnostic.Rows[Row].Keep = Keep ? 1 : 0;
+    } else {
+      DetachDiagnostic.Flags |= BIT0;
+    }
+    if (Keep) {
       BOOLEAN AlreadyTracked = FALSE;
 
       // Go thru each Contect Bank
@@ -177,6 +213,8 @@ ArmSmmuDetachAll (
     ArmSmmuGr0Write (&SmmuDevice, ARM_SMMU_GR0_SMR (i), Smr);
   }
 
+  DetachDiagnostic.TrackedCount = NumContextBanks;
+
   // Invalidate TLB
   ArmInvalidateTlb ();
 
@@ -195,7 +233,18 @@ ArmSmmuDetachAll (
 
     // Skip Context Bank
     if (AlreadyTracked) {
+      if (i < 128) {
+        DetachDiagnostic.KeptBanks[i / 32] |= 1U << (i % 32);
+      } else {
+        DetachDiagnostic.Flags |= BIT0;
+      }
       continue;
+    }
+    DetachDiagnostic.FreedCount++;
+    if (i < 128) {
+      DetachDiagnostic.FreedBanks[i / 32] |= 1U << (i % 32);
+    } else {
+      DetachDiagnostic.Flags |= BIT0;
     }
 
     // Free Context Bank
@@ -210,6 +259,13 @@ ArmSmmuDetach (
 {
   EFI_STATUS                   Status;
   EFI_MEMORY_REGION_DESCRIPTOR SmmuRegion;
+
+  ZeroMem (&DetachDiagnostic, sizeof (DetachDiagnostic));
+  DetachDiagnostic.Magic = 0x44533251;
+  DetachDiagnostic.Version = 1;
+  ZeroMem (&BankDiagnostic, sizeof (BankDiagnostic));
+  BankDiagnostic.Magic = 0x42433251;
+  BankDiagnostic.Version = 1;
 
   // Locate "SMMU" Memory Region
   Status = LocateMemoryRegionByName ("SMMU", &SmmuRegion);
@@ -226,11 +282,35 @@ ArmSmmuDetach (
   // Get GR0_ID1
   UINT32 Id1 = ArmSmmuGr0Read (&SmmuDevice, ARM_SMMU_GR0_ID1);
 
+  DetachDiagnostic.Idr1 = Id1;
+  DetachDiagnostic.Stage = 1;
+  BankDiagnostic.Idr1 = Id1;
+  BankDiagnostic.Stage = 1;
+
   // Set Remaining SMMU Data
   SmmuDevice.PageShift       = (Id1 & ARM_SMMU_ID1_PAGESIZE) ? 16 : 12;
   SmmuDevice.NumPage         = 1 << ((READ_FIELD (ARM_SMMU_ID1_NUMPAGENDXB, Id1)) + 1);
   SmmuDevice.NumContextBanks = Id1 & ARM_SMMU_ID1_NUMCB_MASK;
 
   // Detach IOMMU Domains
+  DetachDiagnostic.NumCb = SmmuDevice.NumContextBanks;
+  BankDiagnostic.NumCb = SmmuDevice.NumContextBanks;
   ArmSmmuDetachAll (SkipStreams, SkipStreamCount);
+  DetachDiagnostic.Stage = 2;
+  BankDiagnostic.Stage = 2;
+}
+
+VOID
+ArmSmmuPublishDetachDiagnostic (VOID)
+{
+  EFI_GUID Guid = {0x591ba1ea, 0xc314, 0x5e53, {0xb4, 0x5f, 0x3b, 0xf3, 0x15, 0x68, 0x50, 0x02}};
+  EFI_GUID BankGuid = {0x28cb9557, 0x76cb, 0x52eb, {0x93, 0x08, 0x68, 0xdc, 0x47, 0x4a, 0x6a, 0x53}};
+  STATIC_ASSERT (sizeof (DetachDiagnostic) == 1632, "Detach report ABI mismatch");
+  STATIC_ASSERT (sizeof (BankDiagnostic) == 2080, "Bank report ABI mismatch");
+  if (DetachDiagnostic.Magic == 0x44533251 && DetachDiagnostic.Version == 1) {
+    BuildGuidDataHob (&Guid, &DetachDiagnostic, sizeof (DetachDiagnostic));
+  }
+  if (BankDiagnostic.Magic == 0x42433251 && BankDiagnostic.Version == 1) {
+    BuildGuidDataHob (&BankGuid, &BankDiagnostic, sizeof (BankDiagnostic));
+  }
 }
