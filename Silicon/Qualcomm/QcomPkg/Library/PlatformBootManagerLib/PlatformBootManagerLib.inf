@@ -14,11 +14,33 @@
   MdeModulePkg/MdeModulePkg.dec
   MsCorePkg/MsCorePkg.dec
   QcomPkg/QcomPkg.dec
+  ArmPkg/ArmPkg.dec
+  SiliciumPkg/SiliciumPkg.dec
 
 [LibraryClasses]
   DebugLib
   UefiBootServicesTableLib
   RfsProtectionLib
+  BaseLib
+  IoLib
+  PcdLib
+  UefiLib
+  UefiRuntimeServicesTableLib
+  DxeServicesTableLib
+  AslUpdateLib
+  MemoryAllocationLib
+  BaseMemoryLib
+  HobLib
+  MemoryMapHelperLib
+
+[Pcd]
+  gSiliciumPkgTokenSpaceGuid.PcdSmbiosSystemRetailModel
+  gArmTokenSpaceGuid.PcdGicDistributorBase
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferWidth
+  gSiliciumPkgTokenSpaceGuid.PcdFrameBufferHeight
+
+[Protocols]
+  gEfiSMEMProtocolGuid
 
 [Guids]
   gUsbControllerInitGuid
