@@ -1,5 +1,7 @@
 # Project Silicium UEFI for ARM64-Based Devices
 
+> Branch `q2q`: Samsung Galaxy Z Fold3 (SM-F926B) for the [Windows port](https://github.com/agcarbajo/Port-Windows-11-Galaxy-Z-Fold3), which builds and publishes the image (`uefi/`).
+
 <!-- ![Banner](https://github.com/Project-Silicium/Mu-Silicium/blob/main/Resources/Pictures/Banner.png) -->
 
 ## Description
