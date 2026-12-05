@@ -1,0 +1,40 @@
+## @file
+#  q2q IPA core clock vote (one RPMh BCM IP0 active command from APPS RSC DRV2 at ReadyToBoot) + one-shot UEFI PIL load
+#  of the IPA GSI firmware (PAS 15) through PILDxe, gated by \q2q\ipa-pil.once on the ESP, 2026-11-24, ipa19.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = Q2qIpaPilDxe
+  FILE_GUID      = 7c3a9f2e-5b14-4d6a-8e21-3f9b0c6d4a75
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = Q2qIpaVoteEntry
+
+[Sources]
+  Q2qIpaPilDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+  QcomPkg/QcomPkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  IoLib
+  BaseMemoryLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+
+[Protocols]
+  gEfiSimpleFileSystemProtocolGuid
+  gEfiBlockIoProtocolGuid
+  gQcomScmProtocolGuid
+
+[Depex]
+  gEfiVariableArchProtocolGuid AND gEfiVariableWriteArchProtocolGuid
+
+[BuildOptions]
+  # ipa63 (2026-11-25): Q2Q_CE_VOTE and Q2Q_PAS_CONTROL dropped (no early CE0 vote, no modem PAS 4 INIT/SHUTDOWN before
+  # Windows); ipa23-ipa62 image 6e985a81 was built with: -DQ2Q_OWN_SCM_LOAD -DQ2Q_CE_VOTE -DQ2Q_PAS_CONTROL -DQ2Q_PRE_SHUTDOWN
+  *_*_*_CC_FLAGS = -DQ2Q_OWN_SCM_LOAD -DQ2Q_PRE_SHUTDOWN

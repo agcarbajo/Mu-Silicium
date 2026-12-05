@@ -83,3 +83,8 @@
   # ACPI Tables
   #
   q2q/AcpiTables.inf
+
+  #
+  # q2q cover touch power (s2mpb02 sub LDO8/LDO14), 2026-11-17
+  #
+  #q2qPkg/Drivers/Q2qCoverTouchPowerDxe/Q2qCoverTouchPowerDxe.inf

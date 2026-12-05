@@ -95,6 +95,10 @@ READ_LOCK_STATUS   = TRUE
   INF MdeModulePkg/Universal/Acpi/AcpiPlatformDxe/AcpiPlatformDxe.inf
   INF RuleOverride = ACPITABLE q2q/AcpiTables.inf
 
+  # q2q cover touch power (s2mpb02 sub LDO8/LDO14 over gpio76/77), 2026-11-17
+  # D1 default: cover power DXE out (ct12-ct16: inner touch lost with it)
+  #INF q2qPkg/Drivers/Q2qCoverTouchPowerDxe/Q2qCoverTouchPowerDxe.inf
+
   # Device Tree
   #INF EmbeddedPkg/Drivers/DtPlatformDxe/DtPlatformDxe.inf
   #FILE FREEFORM = 25462CDA-221F-47DF-AC1D-259CFAA4E326 {

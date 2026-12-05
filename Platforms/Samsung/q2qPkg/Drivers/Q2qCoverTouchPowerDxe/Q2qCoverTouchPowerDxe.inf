@@ -1,0 +1,29 @@
+## @file
+#  q2q cover touch power (s2mpb02 sub LDO8/LDO14 enable over the gpio76/77 bit-banged bus), 2026-11-17.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = Q2qCoverTouchPowerDxe
+  FILE_GUID      = 3d6b7f20-8c41-4e9a-b5d2-6f0e2a91c7d3
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = Q2qCoverTouchPowerEntry
+
+[Sources]
+  Q2qCoverTouchPowerDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  IoLib
+  BaseMemoryLib
+  TimerLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+
+[Depex]
+  gEfiVariableArchProtocolGuid AND gEfiVariableWriteArchProtocolGuid

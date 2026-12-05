@@ -1,0 +1,28 @@
+## @file
+#  q2q IPA core clock vote (one RPMh BCM IP0 active command from APPS RSC DRV2 at ReadyToBoot), 2026-11-24, ipa12.
+#  SPDX-License-Identifier: BSD-2-Clause-Patent
+##
+
+[Defines]
+  INF_VERSION    = 0x00010005
+  BASE_NAME      = Q2qIpaVoteDxe
+  FILE_GUID      = 61655ccb-513f-4c6d-864d-7dc03a899ca7
+  MODULE_TYPE    = DXE_DRIVER
+  VERSION_STRING = 1.0
+  ENTRY_POINT    = Q2qIpaVoteEntry
+
+[Sources]
+  Q2qIpaVoteDxe.c
+
+[Packages]
+  MdePkg/MdePkg.dec
+
+[LibraryClasses]
+  UefiDriverEntryPoint
+  IoLib
+  BaseMemoryLib
+  UefiBootServicesTableLib
+  UefiRuntimeServicesTableLib
+
+[Depex]
+  gEfiVariableArchProtocolGuid AND gEfiVariableWriteArchProtocolGuid
