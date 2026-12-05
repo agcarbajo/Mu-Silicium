@@ -27,6 +27,10 @@ UpdateAcpiTables ()
   UINT32 SIDV                            = 0;
   UINT16 SDFE                            = 0;
   UINT16 SIDM                            = 0;
+  EFIChipInfoFamilyType ChipFamily = 0;
+  EFIChipInfoModemType ModemSupport = 0;
+  STATIC_ASSERT (sizeof (EFIChipInfoFamilyType) == sizeof (UINT32), "ChipInfo family output ABI mismatch");
+  STATIC_ASSERT (sizeof (EFIChipInfoModemType) == sizeof (UINT32), "ChipInfo modem output ABI mismatch");
   UINT32 SUFS                            = 0xFFFFFFFF;
   UINT32 PUS3                            = 0x1;
   UINT32 SUS3                            = 0xFFFFFFFF;
@@ -75,8 +79,10 @@ UpdateAcpiTables ()
 
   mChipInfoProtocol->GetChipId       (mChipInfoProtocol, (EFIChipInfoIdType *)&SOID);
   mChipInfoProtocol->GetChipVersion  (mChipInfoProtocol, &SIDV);
-  mChipInfoProtocol->GetChipFamily   (mChipInfoProtocol, (EFIChipInfoFamilyType *)&SDFE);
-  mChipInfoProtocol->GetModemSupport (mChipInfoProtocol, (EFIChipInfoModemType *)&SIDM);
+  mChipInfoProtocol->GetChipFamily   (mChipInfoProtocol, &ChipFamily);
+  mChipInfoProtocol->GetModemSupport (mChipInfoProtocol, &ModemSupport);
+  SDFE = (UINT16)ChipFamily;
+  SIDM = (UINT16)ModemSupport;
   mChipInfoProtocol->GetSerialNumber (mChipInfoProtocol, (EFIChipInfoSerialNumType *)&SOSN1);
   mChipInfoProtocol->GetQFPROMChipId (mChipInfoProtocol, (EFIChipInfoQFPROMChipIdType *)&SOSN2);
   mChipInfoProtocol->GetChipIdString (mChipInfoProtocol, SIDS, EFICHIPINFO_MAX_ID_LENGTH);
